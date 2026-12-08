@@ -1,0 +1,65 @@
+package main
+
+import (
+	"log"
+	"net/http"
+
+	"github.com/gin-gonic/gin"
+	"github.com/gin-gonic/gin/binding"
+
+	"furnilog/internal/config"
+	"furnilog/internal/database"
+	"furnilog/internal/handlers"
+	"furnilog/internal/middleware"
+)
+
+func main() {
+	cfg := config.Load()
+
+	db, err := database.Connect(cfg)
+	if err != nil {
+		log.Fatalf("gagal konek database: %v", err)
+	}
+	defer db.Close()
+
+	// Tolak field JSON yang tidak dikenal (mencegah mass assignment).
+	binding.EnableDecoderDisallowUnknownFields = true
+
+	r := gin.Default()
+	// Jangan percayai header X-Forwarded-For agar IP untuk rate limit tidak bisa dipalsukan.
+	_ = r.SetTrustedProxies(nil)
+
+	r.GET("/health", func(c *gin.Context) {
+		if err := db.Ping(); err != nil {
+			c.JSON(http.StatusServiceUnavailable, gin.H{"status": "db down"})
+			return
+		}
+		c.JSON(http.StatusOK, gin.H{"status": "ok"})
+	})
+
+	warehouses := &handlers.WarehouseHandler{DB: db}
+	stocks := &handlers.StockHandler{DB: db}
+
+	// TODO: pasang middleware login/role dari fitur Anggota 1 di group ini.
+	api := r.Group("/api")
+	api.Use(middleware.MaxBody(1<<20), middleware.RateLimit(10, 20))
+	{
+		api.GET("/warehouses", warehouses.List)
+		api.POST("/warehouses", warehouses.Create)
+		api.GET("/warehouses/:id", warehouses.Get)
+		api.PUT("/warehouses/:id", warehouses.Update)
+		api.DELETE("/warehouses/:id", warehouses.Delete)
+
+		api.GET("/stocks", stocks.List)
+		api.POST("/stocks", stocks.Create)
+		api.GET("/stocks/:id", stocks.Get)
+		api.PUT("/stocks/:id", stocks.Update)
+		api.POST("/stocks/:id/adjust", stocks.Adjust)
+		api.DELETE("/stocks/:id", stocks.Delete)
+	}
+
+	log.Printf("Furnilog berjalan di :%s", cfg.Port)
+	if err := r.Run(":" + cfg.Port); err != nil {
+		log.Fatal(err)
+	}
+}
