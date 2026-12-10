@@ -39,10 +39,16 @@ func main() {
 
 	warehouses := &handlers.WarehouseHandler{DB: db}
 	stocks := &handlers.StockHandler{DB: db}
+	authHandler := &handlers.AuthHandler{DB: db, JWTSecret: cfg.JWTSecret}
 
-	// TODO: pasang middleware login/role dari fitur Anggota 1 di group ini.
+	// Halaman login dan endpoint autentikasi.
+	r.StaticFile("/", "web/login.html")
+	r.StaticFile("/dashboard", "web/dashboard.html")
+	r.POST("/api/login", middleware.MaxBody(1<<20), middleware.RateLimit(5, 10), authHandler.Login)
+
+	// Seluruh endpoint data hanya dapat diakses dengan JWT yang valid.
 	api := r.Group("/api")
-	api.Use(middleware.MaxBody(1<<20), middleware.RateLimit(10, 20))
+	api.Use(middleware.MaxBody(1<<20), middleware.RateLimit(10, 20), middleware.RequireAuth(cfg.JWTSecret))
 	{
 		api.GET("/warehouses", warehouses.List)
 		api.POST("/warehouses", warehouses.Create)
