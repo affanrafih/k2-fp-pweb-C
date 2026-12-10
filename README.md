@@ -45,3 +45,12 @@ API eksternal di atas masih usulan dan bisa disesuaikan.
 | Aditya Hariyadi Tjujitno | Login dan Role + Produk |
 | Raihan Ahmad Farraszaki | Gudang dan Stok |
 | Affan Rafi Habibie | Pesanan |
+
+## Login
+
+- Buka `http://localhost:8080/` untuk halaman login.
+- Endpoint login: `POST /api/login` dengan JSON `{"email":"...","password":"..."}`.
+- Endpoint gudang dan stok membutuhkan header `Authorization: Bearer <token>`.
+- Password pada tabel `users` harus disimpan menggunakan bcrypt; jangan menyimpan password plaintext.
+- Atur `JWT_SECRET` dengan nilai acak minimal 32 karakter sebelum menjalankan server.
+- Halaman login menyimpan token pada `sessionStorage`. Untuk aplikasi frontend lanjutan, kirim token tersebut sebagai Bearer token pada setiap request API.
