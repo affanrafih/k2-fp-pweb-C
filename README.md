@@ -42,6 +42,6 @@ API eksternal di atas masih usulan dan bisa disesuaikan.
 
 | Nama | Bagian |
 |---|---|
-| .. | Login dan Role + Produk |
-| .. | Gudang dan Stok |
-| .. | Pesanan |
+| Aditya Hariyadi Tjujitno | Login dan Role + Produk |
+| Raihan Ahmad Farraszaki | Gudang dan Stok |
+| Affan Rafi Habibie | Pesanan |
