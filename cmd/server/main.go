@@ -46,6 +46,7 @@ func main() {
 
 	warehouses := &handlers.WarehouseHandler{DB: db, Geo: geo}
 	stocks := &handlers.StockHandler{DB: db}
+	orders := &handlers.OrderHandler{DB: db}
 	authHandler := &handlers.AuthHandler{DB: db, JWTSecret: cfg.JWTSecret}
 
 	// Halaman login dan endpoint autentikasi.
@@ -71,6 +72,12 @@ func main() {
 		api.PUT("/stocks/:id", stocks.Update)
 		api.POST("/stocks/:id/adjust", stocks.Adjust)
 		api.DELETE("/stocks/:id", stocks.Delete)
+
+		api.POST("/orders", orders.Create)
+		// api.GET("/orders", orders.List)       // belum ditulis
+		// api.GET("/orders/:id", orders.Get)    // belum ditulis
+		// api.PUT("/orders/:id", orders.Update) // belum ditulis
+		api.DELETE("/orders/:id", orders.Delete)
 	}
 
 	log.Printf("Furnilog berjalan di :%s", cfg.Port)
