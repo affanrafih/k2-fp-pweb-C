@@ -10,6 +10,10 @@ type Config struct {
 	DBPort    string
 	DBName    string
 	JWTSecret string
+
+	GeocodeEnabled bool
+	GeocodeURL     string
+	GeocodeUA      string
 }
 
 func get(key, def string) string {
@@ -29,5 +33,9 @@ func Load() Config {
 		DBPort:    get("DB_PORT", "3306"),
 		DBName:    get("DB_NAME", "furnilog"),
 		JWTSecret: get("JWT_SECRET", ""),
+
+		GeocodeEnabled: get("GEOCODE_ENABLED", "true") != "false",
+		GeocodeURL:     get("GEOCODE_URL", "https://nominatim.openstreetmap.org"),
+		GeocodeUA:      get("GEOCODE_USER_AGENT", "Furnilog/1.0 (tugas kuliah Pemrograman Web)"),
 	}
 }

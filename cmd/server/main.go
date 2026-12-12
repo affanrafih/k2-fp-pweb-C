@@ -9,6 +9,7 @@ import (
 
 	"furnilog/internal/config"
 	"furnilog/internal/database"
+	"furnilog/internal/geocode"
 	"furnilog/internal/handlers"
 	"furnilog/internal/middleware"
 )
@@ -37,7 +38,13 @@ func main() {
 		c.JSON(http.StatusOK, gin.H{"status": "ok"})
 	})
 
-	warehouses := &handlers.WarehouseHandler{DB: db}
+
+	var geo geocode.Geocoder // tetap nil bila dimatikan lewat GEOCODE_ENABLED=false
+	if cfg.GeocodeEnabled {
+		geo = geocode.NewNominatim(cfg.GeocodeURL, cfg.GeocodeUA)
+	}
+
+	warehouses := &handlers.WarehouseHandler{DB: db, Geo: geo}
 	stocks := &handlers.StockHandler{DB: db}
 
 	// TODO: pasang middleware login/role dari fitur Anggota 1 di group ini.
@@ -49,6 +56,8 @@ func main() {
 		api.GET("/warehouses/:id", warehouses.Get)
 		api.PUT("/warehouses/:id", warehouses.Update)
 		api.DELETE("/warehouses/:id", warehouses.Delete)
+		// Memanggil API eksternal, jadi dibatasi lebih ketat dari endpoint lain.
+		api.POST("/warehouses/:id/geocode", middleware.RateLimit(0.5, 3), warehouses.Geocode)
 
 		api.GET("/stocks", stocks.List)
 		api.POST("/stocks", stocks.Create)
