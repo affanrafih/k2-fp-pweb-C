@@ -74,9 +74,9 @@ func main() {
 		api.DELETE("/stocks/:id", stocks.Delete)
 
 		api.POST("/orders", orders.Create)
-		// api.GET("/orders", orders.List)       // belum ditulis
-		// api.GET("/orders/:id", orders.Get)    // belum ditulis
-		// api.PUT("/orders/:id", orders.Update) // belum ditulis
+		api.GET("/orders", orders.List)       
+		api.GET("/orders/:id", orders.Get)    
+		api.PUT("/orders/:id", orders.UpdateStatus) 
 		api.DELETE("/orders/:id", orders.Delete)
 	}
 
