@@ -55,7 +55,7 @@ func main() {
     // ----------------------------------------------------------------- halaman
     r.StaticFile("/", "web/login.html")
     r.StaticFile("/dashboard", "web/dashboard.html")
-    r.StaticFile("/products", "web/products.html")
+    r.StaticFile("/products", "web/product.html")
     r.StaticFile("/warehouses", "web/warehouses.html")
 
     // -------------------------------------------------------- endpoint publik
