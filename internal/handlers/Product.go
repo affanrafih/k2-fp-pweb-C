@@ -118,12 +118,12 @@ func (h *CategoryHandler) Delete(c *gin.Context) {
         return
     }
     if n, _ := res.RowsAffected(); n == 0 {
-        fail(c, http.StatusNotFound, "kategori tidak ditem
+        fail(c, http.StatusNotFound, "kategori tidak ditemukan")
+        return
+    }
 
 
-
-
-if n, _ := res.RowsAffected(); n == 0 {
+    if n, _ := res.RowsAffected(); n == 0 {
         fail(c, http.StatusNotFound, "kategori tidak ditemukan")
         return
     }

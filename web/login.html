@@ -329,6 +329,7 @@
         // ============================================================
         // DATA PRODUK CONTOH (SEMENTARA, GANTI DENGAN FETCH API)
         // ============================================================
+        /*
         const dummyProducts = [
             { id: 1, name: 'Sofa Minimalis', category: 'Ruang Tamu', price: 2500000, stock: 12 },
             { id: 2, name: 'Meja Makan Kayu', category: 'Ruang Makan', price: 1800000, stock: 8 },
@@ -337,6 +338,7 @@
             { id: 5, name: 'Tempat Tidur Queen', category: 'Kamar Tidur', price: 4500000, stock: 3 },
             { id: 6, name: 'Kursi Kerja Ergonomis', category: 'Kantor', price: 1500000, stock: 15 }
         ];
+        */
 
         // ============================================================
         // ELEMEN DOM
@@ -399,8 +401,7 @@
                 });
 
                 if (!response.ok) {
-                    const errData = await response.json().catch(() => ({}));
-                    throw new Error(errData.message || 'Login gagal. Periksa email dan password.');
+                    throw new Error(errData.error || errData.message || 'Login gagal. Periksa email dan password.');
                 }
 
                 const data = await response.json();
@@ -413,23 +414,8 @@
                 showDashboard();
 
             } catch (error) {
-                // Fallback untuk demo tanpa backend: login dummy
-                console.warn('Login API gagal, menggunakan mode demo:', error.message);
-
-                // Mode demo: terima login apa saja dengan role default
-                if (email && password) {
-                    const demoUser = {
-                        name: email.split('@')[0],
-                        email: email,
-                        role: 'staff' // Default role untuk demo
-                    };
-                    sessionStorage.setItem('token', 'demo-token-' + Date.now());
-                    sessionStorage.setItem('user', JSON.stringify(demoUser));
-                    showDashboard();
-                } else {
-                    loginError.textContent = error.message || 'Terjadi kesalahan. Coba lagi.';
-                    loginError.classList.add('show');
-                }
+                loginError.textContent = error.message || 'Terjadi kesalahan. Coba lagi.';
+                loginError.classList.add('show');
             }
         });
 
@@ -505,26 +491,22 @@
 
         async function loadProducts() {
             productGrid.innerHTML = '<p style="color:#888;">Memuat produk...</p>';
-
             try {
-                // --- Coba ambil dari API ---
                 const token = sessionStorage.getItem('token');
                 const response = await fetch(PRODUCT_ENDPOINT, {
                     headers: { 'Authorization': `Bearer ${token}` }
                 });
-
-                if (response.ok) {
-                    const products = await response.json();
-                    renderProducts(products);
-                    return;
-                }
+                if (!response.ok) throw new Error('HTTP ' + response.status);
+                const body = await response.json();
+                renderProducts(body.data);
             } catch (e) {
-                console.warn('Gagal memuat produk dari API, menggunakan data dummy:', e.message);
+                console.error('Gagal memuat produk:', e.message);
+                productGrid.innerHTML = '<p style="color:#c00;">Gagal memuat produk. Coba login ulang.</p>';
             }
-
-            // --- Fallback: gunakan data dummy ---
-            renderProducts(dummyProducts);
         }
+
+        const esc = s => String(s ?? '').replace(/[&<>"']/g, c =>
+            ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
         function renderProducts(products) {
             if (!products || products.length === 0) {
@@ -534,11 +516,11 @@
 
             productGrid.innerHTML = products.map(p => `
                 <div class="product-card">
-                    <div class="category">${p.category || 'Umum'}</div>
-                    <h3>${p.name}</h3>
+                    <div class="category">${esc(p.category_name || 'Umum')}</div>
+                    <h3>${esc(p.name)}</h3>
                     <div class="price">Rp ${Number(p.price).toLocaleString('id-ID')}</div>
-                    <div class="stock">Stok: ${p.stock ?? 'N/A'}</div>
-                </div>
+                    <div class="stock">SKU: ${esc(p.sku)}</div>
+                 </div>
             `).join('');
         }
 
