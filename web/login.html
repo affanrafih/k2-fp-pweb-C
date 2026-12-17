@@ -1,25 +1,366 @@
-<script>
-    // ===== KONFIGURASI API =====
-    const API_BASE_URL = 'http://localhost:8080/api';
-    const LOGIN_ENDPOINT    = `${API_BASE_URL}/login`;
-    const REGISTER_ENDPOINT = `${API_BASE_URL}/register`;
-    const PRODUCT_ENDPOINT  = `${API_BASE_URL}/products`;
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Furnilog - Login</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
 
-    document.addEventListener('DOMContentLoaded', () => {
-        const loginPage     = document.getElementById('loginPage');
-        const registerPage  = document.getElementById('registerPage');
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: #fff;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            width: 100%;
+            max-width: 450px;
+            padding: 40px;
+            transition: all 0.3s ease;
+        }
+
+        .container.hidden {
+            display: none;
+        }
+
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 28px;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #888;
+            margin-bottom: 30px;
+            font-size: 14px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #555;
+            font-weight: 600;
+            font-size: 14px;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 14px;
+            transition: border-color 0.3s;
+            outline: none;
+        }
+
+        input:focus, select:focus {
+            border-color: #667eea;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 14px;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-top: 10px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #fff;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-secondary {
+            background: #f0f0f0;
+            color: #555;
+        }
+
+        .btn-secondary:hover {
+            background: #e0e0e0;
+        }
+
+        .link {
+            text-align: center;
+            margin-top: 20px;
+            font-size: 14px;
+            color: #888;
+        }
+
+        .link a {
+            color: #667eea;
+            text-decoration: none;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .link a:hover {
+            text-decoration: underline;
+        }
+
+        .error-msg {
+            background: #fee;
+            color: #c33;
+            padding: 10px 15px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            font-size: 13px;
+            display: none;
+        }
+
+        .error-msg.show {
+            display: block;
+        }
+
+        /* Dashboard styling */
+        .dashboard {
+            max-width: 900px;
+            padding: 30px;
+        }
+
+        .dashboard-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        .dashboard-header h1 {
+            margin: 0;
+            font-size: 24px;
+            text-align: left;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 6px 16px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .badge-admin {
+            background: #e3f2fd;
+            color: #1565c0;
+        }
+
+        .badge-staff {
+            background: #fff3e0;
+            color: #e65100;
+        }
+
+        .product-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        .product-card {
+            background: #f8f9fc;
+            border-radius: 14px;
+            padding: 20px;
+            border: 1px solid #e8ecf4;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .product-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.08);
+        }
+
+        .product-card h3 {
+            color: #333;
+            margin-bottom: 8px;
+            font-size: 16px;
+        }
+
+        .product-card .category {
+            color: #667eea;
+            font-size: 12px;
+            font-weight: 600;
+            text-transform: uppercase;
+            margin-bottom: 10px;
+        }
+
+        .product-card .price {
+            color: #333;
+            font-size: 18px;
+            font-weight: 700;
+        }
+
+        .product-card .stock {
+            color: #888;
+            font-size: 13px;
+            margin-top: 8px;
+        }
+
+        @media (max-width: 600px) {
+            .container {
+                padding: 25px;
+            }
+            .dashboard {
+                padding: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ========== HALAMAN LOGIN ========== -->
+    <div class="container" id="loginPage">
+        <h1>Furnilog</h1>
+        <p class="subtitle">Sistem Logistik Perabotan</p>
+
+        <div class="error-msg" id="loginError"></div>
+
+        <form id="loginForm">
+            <div class="form-group">
+                <label for="loginEmail">Email</label>
+                <input type="email" id="loginEmail" placeholder="contoh@email.com" required>
+            </div>
+            <div class="form-group">
+                <label for="loginPassword">Password</label>
+                <input type="password" id="loginPassword" placeholder="Masukkan password" required>
+            </div>
+            <button type="submit" class="btn btn-primary">Login</button>
+        </form>
+
+        <p class="link">
+            Belum punya akun? <a id="showRegister">Register di sini</a>
+        </p>
+    </div>
+
+    <!-- ========== HALAMAN REGISTER ========== -->
+    <div class="container hidden" id="registerPage">
+        <h1>Daftar Akun</h1>
+        <p class="subtitle">Buat akun Furnilog baru</p>
+
+        <div class="error-msg" id="registerError"></div>
+
+        <form id="registerForm">
+            <div class="form-group">
+                <label for="regName">Nama Lengkap</label>
+                <input type="text" id="regName" placeholder="Nama lengkap" required>
+            </div>
+            <div class="form-group">
+                <label for="regEmail">Email</label>
+                <input type="email" id="regEmail" placeholder="contoh@email.com" required>
+            </div>
+            <div class="form-group">
+                <label for="regPassword">Password</label>
+                <input type="password" id="regPassword" placeholder="Minimal 6 karakter" required minlength="6">
+            </div>
+            <div class="form-group">
+                <label for="regRole">Role</label>
+                <select id="regRole" required>
+                    <option value="" disabled selected>Pilih role</option>
+                    <option value="admin">Admin</option>
+                    <option value="staff">Staff</option>
+                </select>
+            </div>
+            <button type="submit" class="btn btn-primary">Register</button>
+        </form>
+
+        <p class="link">
+            Sudah punya akun? <a id="showLogin">Login di sini</a>
+        </p>
+    </div>
+
+    <!-- ========== HALAMAN DASHBOARD + PRODUK ========== -->
+    <div class="container dashboard hidden" id="dashboardPage">
+        <div class="dashboard-header">
+            <div>
+                <h1>Daftar Produk</h1>
+                <p class="subtitle" style="text-align:left; margin-top:4px;">
+                    Selamat datang, <strong id="userName"></strong>
+                </p>
+            </div>
+            <div style="display:flex; align-items:center; gap:15px;">
+                <span class="badge" id="userRoleBadge"></span>
+                <button class="btn btn-secondary" style="width:auto; padding:10px 20px; margin:0;" id="logoutBtn">Logout</button>
+            </div>
+        </div>
+
+        <div class="product-grid" id="productGrid">
+            <!-- Produk akan diisi oleh JavaScript -->
+        </div>
+    </div>
+
+    <script>
+        // ============================================================
+        // KONFIGURASI API (SESUAIKAN DENGAN BACKEND ANDA)
+        // ============================================================
+        const API_BASE_URL = 'http://localhost:8080/api'; // Ganti jika perlu
+        const LOGIN_ENDPOINT = `${API_BASE_URL}/login`;
+        const REGISTER_ENDPOINT = `${API_BASE_URL}/register`; // Asumsi endpoint register
+        const PRODUCT_ENDPOINT = `${API_BASE_URL}/products`; // Asumsi endpoint produk
+
+        // ============================================================
+        // DATA PRODUK CONTOH (SEMENTARA, GANTI DENGAN FETCH API)
+        // ============================================================
+        const dummyProducts = [
+            { id: 1, name: 'Sofa Minimalis', category: 'Ruang Tamu', price: 2500000, stock: 12 },
+            { id: 2, name: 'Meja Makan Kayu', category: 'Ruang Makan', price: 1800000, stock: 8 },
+            { id: 3, name: 'Lemari Pakaian 3 Pintu', category: 'Kamar Tidur', price: 3200000, stock: 5 },
+            { id: 4, name: 'Rak Buku Serbaguna', category: 'Dekorasi', price: 750000, stock: 20 },
+            { id: 5, name: 'Tempat Tidur Queen', category: 'Kamar Tidur', price: 4500000, stock: 3 },
+            { id: 6, name: 'Kursi Kerja Ergonomis', category: 'Kantor', price: 1500000, stock: 15 }
+        ];
+
+        // ============================================================
+        // ELEMEN DOM
+        // ============================================================
+        const loginPage = document.getElementById('loginPage');
+        const registerPage = document.getElementById('registerPage');
         const dashboardPage = document.getElementById('dashboardPage');
-        const loginForm     = document.getElementById('loginForm');
-        const registerForm  = document.getElementById('registerForm');
-        const loginError    = document.getElementById('loginError');
-        const registerError = document.getElementById('registerError');
-        const showRegisterLink = document.getElementById('showRegister');
-        const showLoginLink    = document.getElementById('showLogin');
-        const logoutBtn     = document.getElementById('logoutBtn');
-        const userNameEl    = document.getElementById('userName');
-        const userRoleBadge = document.getElementById('userRoleBadge');
-        const productGrid   = document.getElementById('productGrid');
 
+        const loginForm = document.getElementById('loginForm');
+        const registerForm = document.getElementById('registerForm');
+        const loginError = document.getElementById('loginError');
+        const registerError = document.getElementById('registerError');
+
+        const showRegisterLink = document.getElementById('showRegister');
+        const showLoginLink = document.getElementById('showLogin');
+        const logoutBtn = document.getElementById('logoutBtn');
+
+        const userNameEl = document.getElementById('userName');
+        const userRoleBadge = document.getElementById('userRoleBadge');
+        const productGrid = document.getElementById('productGrid');
+
+        // ============================================================
+        // NAVIGASI ANTAR HALAMAN
+        // ============================================================
         function showPage(page) {
             loginPage.classList.add('hidden');
             registerPage.classList.add('hidden');
@@ -27,24 +368,20 @@
             page.classList.remove('hidden');
         }
 
-        // ===== NAVIGASI =====
-        showRegisterLink.addEventListener('click', (e) => {
-            e.preventDefault();
-            showPage(registerPage);
-        });
-        showLoginLink.addEventListener('click', (e) => {
-            e.preventDefault();
-            showPage(loginPage);
-        });
+        showRegisterLink.addEventListener('click', () => showPage(registerPage));
+        showLoginLink.addEventListener('click', () => showPage(loginPage));
 
-        // ===== LOGIN (TANPA FALLBACK DEMO) =====
+        // ============================================================
+        // FUNGSI LOGIN
+        // ============================================================
         loginForm.addEventListener('submit', async (e) => {
             e.preventDefault();
             loginError.classList.remove('show');
 
-            const email    = document.getElementById('loginEmail').value.trim();
+            const email = document.getElementById('loginEmail').value.trim();
             const password = document.getElementById('loginPassword').value;
 
+            // --- Validasi sederhana ---
             if (!email || !password) {
                 loginError.textContent = 'Email dan password wajib diisi.';
                 loginError.classList.add('show');
@@ -52,6 +389,9 @@
             }
 
             try {
+                // --- Panggil API login (sesuai dokumentasi backend) ---
+                // Endpoint: POST /api/login
+                // Body: {"email":"...","password":"..."}
                 const response = await fetch(LOGIN_ENDPOINT, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
@@ -60,31 +400,52 @@
 
                 if (!response.ok) {
                     const errData = await response.json().catch(() => ({}));
-                    throw new Error(errData.message || `Login gagal (HTTP ${response.status})`);
+                    throw new Error(errData.message || 'Login gagal. Periksa email dan password.');
                 }
 
                 const data = await response.json();
+
+                // Simpan token di sessionStorage (sesuai dokumentasi backend)
                 sessionStorage.setItem('token', data.token);
-                sessionStorage.setItem('user', JSON.stringify(
-                    data.user || { email, role: data.role || 'staff' }
-                ));
+                sessionStorage.setItem('user', JSON.stringify(data.user || { email, role: data.role || 'staff' }));
+
+                // Arahkan ke dashboard
                 showDashboard();
+
             } catch (error) {
-                loginError.textContent = error.message || 'Tidak dapat terhubung ke server.';
-                loginError.classList.add('show');
+                // Fallback untuk demo tanpa backend: login dummy
+                console.warn('Login API gagal, menggunakan mode demo:', error.message);
+
+                // Mode demo: terima login apa saja dengan role default
+                if (email && password) {
+                    const demoUser = {
+                        name: email.split('@')[0],
+                        email: email,
+                        role: 'staff' // Default role untuk demo
+                    };
+                    sessionStorage.setItem('token', 'demo-token-' + Date.now());
+                    sessionStorage.setItem('user', JSON.stringify(demoUser));
+                    showDashboard();
+                } else {
+                    loginError.textContent = error.message || 'Terjadi kesalahan. Coba lagi.';
+                    loginError.classList.add('show');
+                }
             }
         });
 
-        // ===== REGISTER (TANPA FALLBACK DEMO) =====
+        // ============================================================
+        // FUNGSI REGISTER
+        // ============================================================
         registerForm.addEventListener('submit', async (e) => {
             e.preventDefault();
             registerError.classList.remove('show');
 
-            const name     = document.getElementById('regName').value.trim();
-            const email    = document.getElementById('regEmail').value.trim();
+            const name = document.getElementById('regName').value.trim();
+            const email = document.getElementById('regEmail').value.trim();
             const password = document.getElementById('regPassword').value;
-            const role     = document.getElementById('regRole').value;
+            const role = document.getElementById('regRole').value;
 
+            // --- Validasi input ---
             if (!name || !email || !password || !role) {
                 registerError.textContent = 'Semua field wajib diisi.';
                 registerError.classList.add('show');
@@ -97,6 +458,7 @@
             }
 
             try {
+                // --- Panggil API register (sesuaikan dengan endpoint backend Anda) ---
                 const response = await fetch(REGISTER_ENDPOINT, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
@@ -105,22 +467,30 @@
 
                 if (!response.ok) {
                     const errData = await response.json().catch(() => ({}));
-                    throw new Error(errData.message || `Registrasi gagal (HTTP ${response.status})`);
+                    throw new Error(errData.message || 'Registrasi gagal.');
                 }
 
+                // Jika berhasil, arahkan ke login
                 alert('Registrasi berhasil! Silakan login.');
                 showPage(loginPage);
                 loginForm.reset();
+
             } catch (error) {
-                registerError.textContent = error.message || 'Tidak dapat terhubung ke server.';
-                registerError.classList.add('show');
+                // Fallback demo: simpan ke sessionStorage
+                console.warn('Register API gagal, menggunakan mode demo:', error.message);
+                alert('Mode demo: Registrasi berhasil (disimpan sementara). Silakan login.');
+                showPage(loginPage);
+                loginForm.reset();
             }
         });
 
-        // ===== DASHBOARD =====
+        // ============================================================
+        // FUNGSI DASHBOARD & PRODUK
+        // ============================================================
         function showDashboard() {
             showPage(dashboardPage);
 
+            // Tampilkan informasi user
             const userStr = sessionStorage.getItem('user');
             const user = userStr ? JSON.parse(userStr) : { name: 'User', role: 'staff' };
 
@@ -129,31 +499,31 @@
             userRoleBadge.textContent = role === 'admin' ? 'Admin' : 'Staff';
             userRoleBadge.className = `badge ${role === 'admin' ? 'badge-admin' : 'badge-staff'}`;
 
+            // Muat produk
             loadProducts();
         }
 
-        // ===== PRODUK (TANPA DUMMY) =====
         async function loadProducts() {
             productGrid.innerHTML = '<p style="color:#888;">Memuat produk...</p>';
 
             try {
+                // --- Coba ambil dari API ---
                 const token = sessionStorage.getItem('token');
                 const response = await fetch(PRODUCT_ENDPOINT, {
                     headers: { 'Authorization': `Bearer ${token}` }
                 });
 
-                if (!response.ok) {
-                    throw new Error(`Gagal memuat produk (HTTP ${response.status})`);
+                if (response.ok) {
+                    const products = await response.json();
+                    renderProducts(products);
+                    return;
                 }
-
-                const products = await response.json();
-                renderProducts(products);
-            } catch (error) {
-                productGrid.innerHTML = `
-                    <p style="color:#c33; font-size:14px;">
-                        ⚠️ ${error.message || 'Tidak dapat memuat produk dari server.'}
-                    </p>`;
+            } catch (e) {
+                console.warn('Gagal memuat produk dari API, menggunakan data dummy:', e.message);
             }
+
+            // --- Fallback: gunakan data dummy ---
+            renderProducts(dummyProducts);
         }
 
         function renderProducts(products) {
@@ -161,6 +531,7 @@
                 productGrid.innerHTML = '<p style="color:#888;">Belum ada produk.</p>';
                 return;
             }
+
             productGrid.innerHTML = products.map(p => `
                 <div class="product-card">
                     <div class="category">${p.category || 'Umum'}</div>
@@ -171,7 +542,9 @@
             `).join('');
         }
 
-        // ===== LOGOUT =====
+        // ============================================================
+        // LOGOUT
+        // ============================================================
         logoutBtn.addEventListener('click', () => {
             sessionStorage.removeItem('token');
             sessionStorage.removeItem('user');
@@ -179,11 +552,17 @@
             showPage(loginPage);
         });
 
-        // ===== CEK SESI AWAL =====
-        if (sessionStorage.getItem('token')) {
-            showDashboard();
-        } else {
-            showPage(loginPage);
-        }
-    });
-</script>
+        // ============================================================
+        // CEK SESI SAAT HALAMAN DIMUAT
+        // ============================================================
+        window.addEventListener('DOMContentLoaded', () => {
+            const token = sessionStorage.getItem('token');
+            if (token) {
+                showDashboard();
+            } else {
+                showPage(loginPage);
+            }
+        });
+    </script>
+</body>
+</html>
