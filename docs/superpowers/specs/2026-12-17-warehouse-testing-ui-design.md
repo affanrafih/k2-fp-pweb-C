@@ -1,0 +1,21 @@
+# Desain UI Testing Gudang & Stok (`web/dashboard.html`)
+
+- **Tujuan & Alasan:** Mengganti placeholder [web/dashboard.html](file:///c:/xampp2/htdocs/furnilog/web/dashboard.html) dengan tampilan web sederhana untuk menguji seluruh endpoint backend Gudang & Stok secara langsung dari browser, sekaligus menjaga kode tetap rapi, terstruktur, dan mudah dijelaskan saat presentasi.
+- **Target (Goals):**
+  - Menguji CRUD **Gudang** (`GET/POST /api/warehouses`, `PUT/DELETE /api/warehouses/:id`) beserta pencarian (`?q=`) dan tombol **Geocode** (`POST /api/warehouses/:id/geocode`).
+  - Menguji CRUD **Stok** (`GET/POST /api/stocks`, `PUT/DELETE /api/stocks/:id`) beserta filter (`?warehouse_id=`, `?product_id=`) dan **Adjust** stok (`POST /api/stocks/:id/adjust`).
+  - Menampilkan respons sukses, `warning` (mis. saat geocoding gagal tapi gudang tetap tersimpan), dan pesan `error` dari API secara jelas.
+- **Bukan Target (Non-goals) & Anti-goals:**
+  - Tidak mencakup UI untuk `/api/orders`, tidak menambah library/framework eksternal atau build step, dan tidak mengubah kode backend Go ([cmd/server/main.go](file:///c:/xampp2/htdocs/furnilog/cmd/server/main.go)).
+  - Menghindari HTML/JS ter-minify satu baris yang sulit dibaca saat dijelaskan.
+- **Batasan Backend:**
+  - Semua request `/api/*` wajib mengirim header `Authorization: Bearer <token>` dari `sessionStorage.getItem('furnilog_token')`; jika token kosong atau server membalas `401`, arahkan kembali ke `/`.
+  - Pada form Gudang, `latitude` dan `longitude` harus diisi berpasangan atau dikosongkan keduanya (agar backend melakukan geocoding otomatis).
+  - Belum ada endpoint `/api/products`, sehingga form Tambah Stok memakai dropdown `warehouse_id` (dari `/api/warehouses`) dan input angka `product_id`.
+- **Pendekatan yang Dipilih:**
+  - Mempertimbangkan (1) satu file `web/dashboard.html` vanilla HTML/CSS/JS vs (2) file terpisah di `web/assets/` dengan tambahan route statis di `main.go`.
+  - Dipilih **(1) Satu file `web/dashboard.html`** agar konsisten dengan `web/login.html`, nol perubahan di backend, dan seluruh alur `fetch()` + token berada di satu file yang mudah dibaca.
+- **Struktur Tampilan:**
+  - Header bar (nama user + tombol Keluar), banner status API, dan 2 tab (**Gudang** & **Stok**).
+  - Tab Gudang: bar cari (`?q=`), form Tambah/Edit Gudang (nama, alamat, lat/lng opsional), dan tabel daftar gudang dengan tombol **Geocode**, **Edit**, **Hapus**.
+  - Tab Stok: filter gudang & ID produk, form Tambah/Edit Stok, dan tabel stok dengan kontrol cepat **Adjust (+/-)**, **Edit**, **Hapus**.
