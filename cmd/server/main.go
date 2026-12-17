@@ -56,6 +56,7 @@ func main() {
     r.StaticFile("/", "web/login.html")
     r.StaticFile("/dashboard", "web/dashboard.html")
     r.StaticFile("/products", "web/products.html")
+    r.StaticFile("/warehouses", "web/warehouses.html")
 
     // -------------------------------------------------------- endpoint publik
     // Login sengaja di luar grup /api yang ber-RequireAuth, kalau tidak
