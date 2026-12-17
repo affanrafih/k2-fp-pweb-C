@@ -85,3 +85,38 @@ func main() {
 		log.Fatal(err)
 	}
 }
+
+    products := &handlers.ProductHandler{DB: db}
+    categories := &handlers.CategoryHandler{DB: db}
+    users := &handlers.UserHandler{DB: db, JWTSecret: cfg.JWTSecret}
+
+    api := r.Group("/api")
+    api.Use(middleware.MaxBody(1<<20), middleware.RateLimit(10, 20), middleware.RequireAuth(cfg.JWTSecret))
+    {
+        // ... route warehouse / stock / order yang sudah ada ...
+
+        // Profil pemilik token — semua role.
+        api.GET("/me", users.Me)
+
+        // Baca: semua role yang sudah login.
+        api.GET("/categories", categories.List)
+        api.GET("/products", products.List)
+        api.GET("/products/:id", products.Get)
+
+        // Tulis: admin saja.
+        admin := api.Group("")
+        admin.Use(middleware.RequireRole("admin"))
+        {
+            admin.POST("/categories", categories.Create)
+            admin.PUT("/categories/:id", categories.Update)
+            admin.DELETE("/categories/:id", categories.Delete)
+
+            admin.POST("/products", products.Create)
+            admin.PUT("/products/:id", products.Update)
+            admin.DELETE("/products/:id", products.Delete)
+
+            admin.GET("/users", users.List)
+            admin.POST("/users", users.Register)
+        }
+    }
+
