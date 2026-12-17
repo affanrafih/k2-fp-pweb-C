@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Produk · Furnilog</title>
+<style>
+  :root{--bg:#0f1720;--card:#18232e;--line:#2b3a48;--txt:#e6edf3;--muted:#8fa3b5;--mint:#2ee6b0;--red:#ff6b7d}
+  *{box-sizing:border-box}
+  body{margin:0;padding:24px;background:var(--bg);color:var(--txt);
+       font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+  h1{font-size:20px;margin:0 0 4px}
+  .sub{color:var(--muted);font-size:13px;margin-bottom:20px}
+  .bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+  input,select,button{font:inherit;padding:8px 10px;border-radius:8px;
+       border:1px solid var(--line);background:#131d27;color:var(--txt)}
+  button{background:var(--mint);color:#06231b;font-weight:600;border:0;cursor:pointer}
+  button.ghost{background:transparent;color:var(--muted);border:1px solid var(--line)}
+  button:disabled{opacity:.5;cursor:not-allowed}
+  table{width:100%;border-collapse:collapse;font-size:14px;background:var(--card);
+       border-radius:10px;overflow:hidden}
+  th,td{padding:10px 12px;text-align:left;border-bottom:1px solid var(--line)}
+  th{font-size:12px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted)}
+  tr:last-child td{border-bottom:0}
+  td.num{text-align:right;font-variant-numeric:tabular-nums}
+  .tag{font-size:11px;padding:2px 8px;border-radius:999px;background:#1d3a34;color:var(--mint)}
+  .err{color:var(--red);font-size:13px;margin:10px 0}
+  .form{display:none;gap:8px;flex-wrap:wrap;padding:14px;margin-bottom:16px;
+        background:var(--card);border:1px solid var(--line);border-radius:10px}
+  .form.open{display:flex}
+  .form input,.form select{flex:1 1 160px}
+  .empty{padding:24px;text-align:center;color:var(--muted);font-size:14px}
+</style>
+</head>
+<body>
+
+<h1>Produk</h1>
+<p class="sub">Daftar produk Furnilog. <span id="whoami"></span></p>
+
+<div class="bar">
+  <input id="q" placeholder="Cari nama atau SKU…" style="flex:1 1 220px">
+  <select id="cat"><option value="">Semua kategori</option></select>
+  <button id="reload" class="ghost">Muat ulang</button>
+  <button id="addBtn" style="display:none">+ Produk</button>
+  <a href="/dashboard"><button class="ghost" type="button">Dashboard</button></a>
+  <button id="logout" class="ghost">Keluar</button>
+</div>
+
+<form class="form" id="form">
+  <input name="sku" placeholder="SKU (mis. KRS-001)" required maxlength="32">
+  <input name="name" placeholder="Nama produk" required maxlength="150">
+  <input name="price" type="number" min="0" step="0.01" placeholder="Harga" required>
+  <select name="category_id" id="catSelect" required></select>
+  <button type="submit">Simpan</button>
+  <button type="button" class="ghost" id="cancelBtn">Batal</button>
+</form>
+
+<div class="err" id="err"></div>
+
+<table>
+  <thead>
+    <tr><th>SKU</th><th>Nama</th><th>Kategori</th><th class="num">Harga</th><th></th></tr>
+  </thead>
+  <tbody id="rows"></tbody>
+</table>
+<div class="empty" id="empty" style="display:none">Belum ada produk.</div>
+
+<script>
+const token = sessionStorage.getItem('token');
+if (!token) location.replace('/');
+
+const auth = { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' };
+const $ = s => document.querySelector(s);
+let isAdmin = false;
+
+// Bongkar payload JWT hanya untuk keperluan tampilan.
+// Otorisasi sebenarnya tetap di server lewat middleware.RequireRole.
+function roleFromToken(t) {
+  try {
+    const part = t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+    const p = JSON.parse(decodeURIComponent(escape(atob(part))));
+    return p.role || 'staff';
+  } catch { return 'staff'; }
+}
+
+function showError(msg) { $('#err').textContent = msg || ''; }
+
+async function api(path, opts = {}) {
+  const res = await fetch(path, { ...opts, headers: { ...auth, ...(opts.headers || {}) } });
+  if (res.status === 401) { sessionStorage.clear(); location.replace('/'); throw new Error('sesi berakhir'); }
+  const body = res.status === 204 ? null : await res.json().catch(() => null);
+  if (!res.ok) throw new Error((body && body.error) || ('HTTP ' + res.status));
+  return body;
+}
+
+async function loadCategories() {
+  const { data } = await api('/api/categories');
+  $('#cat').innerHTML = '<option value="">Semua kategori</option>' +
+    data.map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join('');
+  $('#catSelect').innerHTML =
+    data.map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join('');
+  return data;
+}
+
+async function loadProducts() {
+  showError('');
+  const params = new URLSearchParams();
+  const q = $('#q').value.trim();
+  const cat = $('#cat').value;
+  if (q) params.set('search', q);
+  if (cat) params.set('category_id', cat);
+
+  try {
+    const { data } = await api('/api/products?' + params.toString());
+    $('#empty').style.display = data.length ? 'none' : 'block';
+    $('#rows').innerHTML = data.map(p => `
+      <tr>
+        <td>${esc(p.sku)}</td>
+        <td>${esc(p.name)}</td>
+        <td>${p.category_name ? `<span class="tag">${esc(p.category_name)}</span>` : '—'}</td>
+        <td class="num">${fmt(p.price)}</td>
+        <td style="text-align:right">${isAdmin
+          ? `<button class="ghost del" data-id="${p.id}">Hapus</button>` : ''}</td>
+      </tr>`).join('');
+  } catch (e) { showError(e.message); }
+}
+
+function esc(s) {
+  return String(s ?? '').replace(/[&<>"']/g, m =>
+    ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+}
+const fmt = n => 'Rp ' + Number(n).toLocaleString('id-ID', { maximumFractionDigits: 2 });
+
+$('#form').addEventListener('submit', async e => {
+  e.preventDefault();
+  const f = new FormData(e.target);
+  const payload = {
+    sku: f.get('sku'), name: f.get('name'),
+    price: Number(f.get('price')), category_id: Number(f.get('category_id'))
+  };
+  try {
+    await api('/api/products', { method: 'POST', body: JSON.stringify(payload) });
+    e.target.reset();
+    $('#form').classList.remove('open');
+    await loadProducts();
+  } catch (err) { showError(err.message); }
+});
+
+$('#rows').addEventListener('click', async e => {
+  const btn = e.target.closest('.del');
+  if (!btn) return;
+  if (!confirm('Hapus produk ini?')) return;
+  try {
+    await api('/api/products/' + btn.dataset.id, { method: 'DELETE' });
+    await loadProducts();
+  } catch (err) { showError(err.message); }
+});
+
+$('#addBtn').onclick = () => $('#form').classList.toggle('open');
+$('#cancelBtn').onclick = () => $('#form').classList.remove('open');
+$('#reload').onclick = loadProducts;
+let t; $('#q').oninput = () => { clearTimeout(t); t = setTimeout(loadProducts, 300); };
+$('#cat').onchange = loadProducts;
+$('#logout').onclick = () => { sessionStorage.clear(); location.replace('/'); };
+
+(async function init() {
+  const role = roleFromToken(token);
+  isAdmin = role === 'admin';
+  $('#whoami').textContent = 'Masuk sebagai ' + role + ' — hanya admin yang bisa menambah/menghapus.';
+  if (isAdmin) $('#addBtn').style.display = '';
+  try {
+    await loadCategories();
+    await loadProducts();
+  } catch (e) { showError(e.message); }
+})();
+</script>
+</body>
+</html>

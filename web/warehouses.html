@@ -1,0 +1,646 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Gudang & Stok • Furnilog</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: #f3f5f8;
+      color: #182230;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+      font-size: 14px;
+    }
+
+    /* Header */
+    .topbar {
+      height: 64px;
+      background: #102b46;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 max(20px, calc((100% - 1080px) / 2));
+    }
+    .brand-group { display: flex; align-items: center; gap: 16px; }
+    .logo { font-size: 22px; font-weight: 800; letter-spacing: -0.5px; }
+    .logo span { color: #8be0c3; }
+    .nav-link {
+      color: #d1e6e7;
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 6px 10px;
+      border-radius: 8px;
+      border: 1px solid #ffffff33;
+    }
+    .nav-link:hover { background: #ffffff1a; color: #fff; }
+    .user-area { display: flex; align-items: center; gap: 12px; }
+    .user-badge { font-size: 13px; color: #d1e6e7; }
+
+    /* Layout */
+    .container { max-width: 1080px; margin: 28px auto 48px; padding: 0 20px; }
+    .tabs { display: flex; gap: 8px; margin-bottom: 16px; }
+    .tab-btn {
+      border: 1px solid #d5dde6;
+      background: #fff;
+      color: #334155;
+      padding: 10px 18px;
+      border-radius: 10px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .tab-btn.active {
+      background: #117c70;
+      border-color: #117c70;
+      color: #fff;
+    }
+
+    /* Status banner untuk hasil testing API */
+    .status {
+      display: none;
+      padding: 12px 16px;
+      border-radius: 10px;
+      margin-bottom: 16px;
+      font-weight: 500;
+    }
+    .status.show { display: block; }
+    .status.ok   { background: #e8f7f3; color: #0f5f56; border: 1px solid #b5e3d7; }
+    .status.warn { background: #fef7e6; color: #8a5300; border: 1px solid #f7d99c; }
+    .status.err  { background: #fdecec; color: #9b1c1c; border: 1px solid #f5bcbc; }
+
+    /* Card & Form */
+    .card {
+      background: #fff;
+      border-radius: 14px;
+      padding: 20px 24px;
+      box-shadow: 0 8px 24px #15243b0a;
+      margin-bottom: 20px;
+    }
+    .card h2 { margin: 0 0 14px; font-size: 17px; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 12px;
+      align-items: end;
+    }
+    .field label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: #475569;
+      margin-bottom: 5px;
+    }
+    .field input, .field select {
+      width: 100%;
+      padding: 9px 11px;
+      border: 1px solid #d5dde6;
+      border-radius: 8px;
+      font: inherit;
+      background: #fff;
+    }
+    .field input:focus, .field select:focus {
+      outline: none;
+      border-color: #168878;
+      box-shadow: 0 0 0 3px #1688781a;
+    }
+
+    /* Buttons */
+    .btn {
+      border: 0;
+      border-radius: 8px;
+      padding: 9px 14px;
+      font: inherit;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-primary { background: #117c70; color: #fff; }
+    .btn-primary:hover { background: #0d665d; }
+    .btn-outline { background: #fff; color: #334155; border: 1px solid #cbd5e1; }
+    .btn-outline:hover { background: #f8fafc; }
+    .btn-danger { background: #dc2626; color: #fff; }
+    .btn-danger:hover { background: #b91c1c; }
+    .btn-logout { border: 1px solid #ffffff66; background: transparent; color: #fff; }
+    .btn-sm { padding: 5px 10px; font-size: 12px; }
+    .actions-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+
+    /* Toolbar & Table */
+    .toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td {
+      text-align: left;
+      padding: 10px 12px;
+      border-bottom: 1px solid #e2e8f0;
+      vertical-align: middle;
+    }
+    th { font-size: 12px; text-transform: uppercase; color: #64748b; letter-spacing: 0.4px; }
+    .muted { color: #64748b; font-size: 12px; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
+    .adjust-box { display: inline-flex; gap: 4px; align-items: center; }
+    .adjust-box input { width: 64px; padding: 4px 6px; border: 1px solid #cbd5e1; border-radius: 6px; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand-group">
+      <div class="logo">furni<span>log</span>.</div>
+      <a class="nav-link" href="/dashboard">← Dashboard</a>
+    </div>
+    <div class="user-area">
+      <span class="user-badge" id="userInfo">Memuat...</span>
+      <button class="btn btn-logout btn-sm" id="logoutBtn">Keluar</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Banner status untuk menampilkan hasil request API (sukses / warning / error) -->
+    <div id="statusBanner" class="status" role="status"></div>
+
+    <!-- Navigasi Tab -->
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="warehouses">Gudang</button>
+      <button class="tab-btn" data-tab="stocks">Stok Barang</button>
+    </div>
+
+    <!-- ==================== TAB GUDANG ==================== -->
+    <section id="tab-warehouses">
+      <div class="card">
+        <h2 id="whFormTitle">Tambah Gudang</h2>
+        <form id="whForm" class="grid">
+          <input type="hidden" id="whId">
+          <div class="field">
+            <label for="whName">Nama Gudang *</label>
+            <input id="whName" type="text" maxlength="100" placeholder="Misal: Gudang Surabaya" required>
+          </div>
+          <div class="field">
+            <label for="whAddress">Alamat *</label>
+            <input id="whAddress" type="text" maxlength="255" placeholder="Kosongkan koordinat untuk auto-geocode" required>
+          </div>
+          <div class="field">
+            <label for="whLat">Latitude (opsional)</label>
+            <input id="whLat" type="number" step="any" min="-90" max="90" placeholder="-7.2575">
+          </div>
+          <div class="field">
+            <label for="whLng">Longitude (opsional)</label>
+            <input id="whLng" type="number" step="any" min="-180" max="180" placeholder="112.7521">
+          </div>
+          <div class="actions-row">
+            <button class="btn btn-primary" type="submit" id="whSubmitBtn">Simpan</button>
+            <button class="btn btn-outline hidden" type="button" id="whCancelBtn">Batal</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="card">
+        <div class="toolbar">
+          <h2 style="margin:0">Daftar Gudang <span class="muted" id="whTotal"></span></h2>
+          <form id="whSearchForm" class="actions-row">
+            <input id="whSearch" type="search" placeholder="Cari nama / alamat..." style="padding:7px 10px;border:1px solid #d5dde6;border-radius:8px;">
+            <button class="btn btn-outline btn-sm" type="submit">Cari</button>
+            <button class="btn btn-outline btn-sm" type="button" id="whRefreshBtn">Refresh</button>
+          </form>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Nama</th>
+                <th>Alamat</th>
+                <th>Koordinat (Lat, Lng)</th>
+                <th>Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="whTableBody">
+              <tr><td colspan="5" class="muted">Memuat data...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB STOK ==================== -->
+    <section id="tab-stocks" class="hidden">
+      <div class="card">
+        <h2 id="stFormTitle">Tambah Stok</h2>
+        <form id="stForm" class="grid">
+          <input type="hidden" id="stId">
+          <div class="field">
+            <label for="stWarehouse">Gudang *</label>
+            <select id="stWarehouse" required>
+              <option value="">-- Pilih Gudang --</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="stProductId">ID Produk *</label>
+            <input id="stProductId" type="number" min="1" placeholder="Misal: 1" required>
+          </div>
+          <div class="field">
+            <label for="stQuantity">Jumlah (Quantity) *</label>
+            <input id="stQuantity" type="number" min="0" max="1000000" value="0" required>
+          </div>
+          <div class="actions-row">
+            <button class="btn btn-primary" type="submit" id="stSubmitBtn">Simpan</button>
+            <button class="btn btn-outline hidden" type="button" id="stCancelBtn">Batal</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="card">
+        <div class="toolbar">
+          <h2 style="margin:0">Daftar Stok <span class="muted" id="stTotal"></span></h2>
+          <form id="stFilterForm" class="actions-row">
+            <select id="stFilterWh" style="padding:7px 10px;border:1px solid #d5dde6;border-radius:8px;">
+              <option value="">Semua Gudang</option>
+            </select>
+            <input id="stFilterProd" type="number" min="1" placeholder="ID Produk" style="width:110px;padding:7px 10px;border:1px solid #d5dde6;border-radius:8px;">
+            <button class="btn btn-outline btn-sm" type="submit">Filter</button>
+            <button class="btn btn-outline btn-sm" type="button" id="stRefreshBtn">Refresh</button>
+          </form>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Gudang</th>
+                <th>Produk</th>
+                <th>Qty</th>
+                <th>Adjust (+/-)</th>
+                <th>Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="stTableBody">
+              <tr><td colspan="6" class="muted">Memuat data...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    // 1. Cek sesi login dari sessionStorage (diset oleh web/login.html)
+    const token = sessionStorage.getItem('furnilog_token');
+    const user = JSON.parse(sessionStorage.getItem('furnilog_user') || 'null');
+    if (!token || !user) {
+      window.location.replace('/');
+    } else {
+      document.getElementById('userInfo').textContent = `${user.name} (${user.role || 'user'})`;
+    }
+
+    document.getElementById('logoutBtn').addEventListener('click', () => {
+      sessionStorage.removeItem('furnilog_token');
+      sessionStorage.removeItem('furnilog_user');
+      window.location.replace('/');
+    });
+
+    // State sederhana untuk menyimpan data yang sedang tampil
+    let warehousesCache = [];
+    let stocksCache = [];
+
+    // 2. Helper untuk menampilkan banner hasil API & escape HTML (cegah XSS)
+    const banner = document.getElementById('statusBanner');
+    function showStatus(type, message) {
+      banner.className = `status show ${type}`;
+      banner.textContent = message;
+    }
+
+    function esc(value) {
+      return String(value ?? '').replace(/[&<>"']/g, ch => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[ch]));
+    }
+
+    // 3. Wrapper fetch() terpusat dengan header Authorization: Bearer <token>
+    async function apiFetch(path, options = {}) {
+      const res = await fetch(path, {
+        ...options,
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`,
+          ...(options.headers || {})
+        }
+      });
+
+      if (res.status === 401) {
+        sessionStorage.removeItem('furnilog_token');
+        sessionStorage.removeItem('furnilog_user');
+        window.location.replace('/');
+        throw new Error('Sesi berakhir, silakan login ulang.');
+      }
+
+      if (res.status === 204) return null;
+
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(body.error || `Request gagal (HTTP ${res.status})`);
+      }
+      return body;
+    }
+
+    // 4. Navigasi Tab (Gudang / Stok)
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        const target = btn.dataset.tab;
+        document.getElementById('tab-warehouses').classList.toggle('hidden', target !== 'warehouses');
+        document.getElementById('tab-stocks').classList.toggle('hidden', target !== 'stocks');
+      });
+    });
+
+    // ==================== LOGIKA GUDANG ====================
+    async function loadWarehouses() {
+      const q = document.getElementById('whSearch').value.trim();
+      const qs = new URLSearchParams({ limit: '100' });
+      if (q) qs.set('q', q);
+
+      const res = await apiFetch(`/api/warehouses?${qs}`);
+      warehousesCache = res.data || [];
+      document.getElementById('whTotal').textContent = `(${res.total ?? warehousesCache.length} data)`;
+      renderWarehouses();
+      syncWarehouseDropdowns();
+    }
+
+    function renderWarehouses() {
+      const tbody = document.getElementById('whTableBody');
+      if (warehousesCache.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="5" class="muted">Belum ada data gudang.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = warehousesCache.map(w => {
+        const coords = (w.latitude != null && w.longitude != null)
+          ? `${w.latitude.toFixed(5)}, ${w.longitude.toFixed(5)}`
+          : '<span class="muted">Belum ada</span>';
+        return `
+          <tr>
+            <td class="mono">${w.id}</td>
+            <td><strong>${esc(w.name)}</strong></td>
+            <td>${esc(w.address)}</td>
+            <td class="mono">${coords}</td>
+            <td>
+              <div class="actions-row">
+                <button class="btn btn-outline btn-sm" onclick="geocodeWarehouse(${w.id})">Geocode</button>
+                <button class="btn btn-outline btn-sm" onclick="editWarehouse(${w.id})">Edit</button>
+                <button class="btn btn-danger btn-sm" onclick="deleteWarehouse(${w.id})">Hapus</button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function syncWarehouseDropdowns() {
+      const options = warehousesCache.map(w => `<option value="${w.id}">${esc(w.name)} (#${w.id})</option>`).join('');
+      const stWh = document.getElementById('stWarehouse');
+      const stFilterWh = document.getElementById('stFilterWh');
+      const prevFormVal = stWh.value;
+      const prevFilterVal = stFilterWh.value;
+
+      stWh.innerHTML = '<option value="">-- Pilih Gudang --</option>' + options;
+      stFilterWh.innerHTML = '<option value="">Semua Gudang</option>' + options;
+      stWh.value = prevFormVal;
+      stFilterWh.value = prevFilterVal;
+    }
+
+    function resetWarehouseForm() {
+      document.getElementById('whForm').reset();
+      document.getElementById('whId').value = '';
+      document.getElementById('whFormTitle').textContent = 'Tambah Gudang';
+      document.getElementById('whCancelBtn').classList.add('hidden');
+    }
+
+    document.getElementById('whCancelBtn').addEventListener('click', resetWarehouseForm);
+    document.getElementById('whRefreshBtn').addEventListener('click', () => loadWarehouses().catch(e => showStatus('err', e.message)));
+    document.getElementById('whSearchForm').addEventListener('submit', e => {
+      e.preventDefault();
+      loadWarehouses().catch(err => showStatus('err', err.message));
+    });
+
+    document.getElementById('whForm').addEventListener('submit', async e => {
+      e.preventDefault();
+      const id = document.getElementById('whId').value;
+      const latRaw = document.getElementById('whLat').value.trim();
+      const lngRaw = document.getElementById('whLng').value.trim();
+
+      if ((latRaw === '') !== (lngRaw === '')) {
+        showStatus('err', 'Latitude dan Longitude harus diisi berpasangan atau dikosongkan keduanya.');
+        return;
+      }
+
+      const payload = {
+        name: document.getElementById('whName').value.trim(),
+        address: document.getElementById('whAddress').value.trim()
+      };
+      if (latRaw !== '' && lngRaw !== '') {
+        payload.latitude = parseFloat(latRaw);
+        payload.longitude = parseFloat(lngRaw);
+      }
+
+      try {
+        const res = await apiFetch(id ? `/api/warehouses/${id}` : '/api/warehouses', {
+          method: id ? 'PUT' : 'POST',
+          body: JSON.stringify(payload)
+        });
+        resetWarehouseForm();
+        await loadWarehouses();
+        if (res.warning) {
+          showStatus('warn', res.warning);
+        } else {
+          showStatus('ok', id ? `Gudang #${res.data.id} berhasil diperbarui.` : `Gudang "${res.data.name}" berhasil ditambahkan.`);
+        }
+      } catch (err) {
+        showStatus('err', err.message);
+      }
+    });
+
+    window.editWarehouse = id => {
+      const w = warehousesCache.find(item => item.id === id);
+      if (!w) return;
+      document.getElementById('whId').value = w.id;
+      document.getElementById('whName').value = w.name;
+      document.getElementById('whAddress').value = w.address;
+      document.getElementById('whLat').value = w.latitude ?? '';
+      document.getElementById('whLng').value = w.longitude ?? '';
+      document.getElementById('whFormTitle').textContent = `Edit Gudang #${w.id}`;
+      document.getElementById('whCancelBtn').classList.remove('hidden');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+
+    window.geocodeWarehouse = async id => {
+      try {
+        showStatus('ok', `Mencari koordinat untuk gudang #${id}...`);
+        const res = await apiFetch(`/api/warehouses/${id}/geocode`, { method: 'POST' });
+        await loadWarehouses();
+        showStatus('ok', `Koordinat gudang #${id} diperbarui: ${res.data.latitude}, ${res.data.longitude}`);
+      } catch (err) {
+        showStatus('err', err.message);
+      }
+    };
+
+    window.deleteWarehouse = async id => {
+      if (!confirm(`Hapus gudang #${id}?`)) return;
+      try {
+        await apiFetch(`/api/warehouses/${id}`, { method: 'DELETE' });
+        await loadWarehouses();
+        showStatus('ok', `Gudang #${id} berhasil dihapus.`);
+      } catch (err) {
+        showStatus('err', err.message);
+      }
+    };
+
+    // ==================== LOGIKA STOK ====================
+    async function loadStocks() {
+      const qs = new URLSearchParams({ limit: '100' });
+      const whId = document.getElementById('stFilterWh').value;
+      const prodId = document.getElementById('stFilterProd').value.trim();
+      if (whId) qs.set('warehouse_id', whId);
+      if (prodId) qs.set('product_id', prodId);
+
+      const res = await apiFetch(`/api/stocks?${qs}`);
+      stocksCache = res.data || [];
+      document.getElementById('stTotal').textContent = `(${res.total ?? stocksCache.length} data)`;
+      renderStocks();
+    }
+
+    function renderStocks() {
+      const tbody = document.getElementById('stTableBody');
+      if (stocksCache.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="6" class="muted">Belum ada data stok.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = stocksCache.map(s => `
+        <tr>
+          <td class="mono">${s.id}</td>
+          <td>${esc(s.warehouse_name)} <span class="muted">(#${s.warehouse_id})</span></td>
+          <td>
+            <strong>${esc(s.product_name)}</strong>
+            <div class="muted mono">SKU: ${esc(s.product_sku)} • ID: ${s.product_id}</div>
+          </td>
+          <td><strong>${s.quantity}</strong></td>
+          <td>
+            <div class="adjust-box">
+              <input type="number" id="delta-${s.id}" value="1" title="Delta (+ tambah / - kurang)">
+              <button class="btn btn-outline btn-sm" onclick="adjustStock(${s.id})">Adjust</button>
+            </div>
+          </td>
+          <td>
+            <div class="actions-row">
+              <button class="btn btn-outline btn-sm" onclick="editStock(${s.id})">Edit Qty</button>
+              <button class="btn btn-danger btn-sm" onclick="deleteStock(${s.id})">Hapus</button>
+            </div>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function resetStockForm() {
+      document.getElementById('stForm').reset();
+      document.getElementById('stId').value = '';
+      document.getElementById('stWarehouse').disabled = false;
+      document.getElementById('stProductId').disabled = false;
+      document.getElementById('stFormTitle').textContent = 'Tambah Stok';
+      document.getElementById('stCancelBtn').classList.add('hidden');
+    }
+
+    document.getElementById('stCancelBtn').addEventListener('click', resetStockForm);
+    document.getElementById('stRefreshBtn').addEventListener('click', () => loadStocks().catch(e => showStatus('err', e.message)));
+    document.getElementById('stFilterForm').addEventListener('submit', e => {
+      e.preventDefault();
+      loadStocks().catch(err => showStatus('err', err.message));
+    });
+
+    document.getElementById('stForm').addEventListener('submit', async e => {
+      e.preventDefault();
+      const id = document.getElementById('stId').value;
+      const quantity = parseInt(document.getElementById('stQuantity').value, 10);
+
+      try {
+        if (id) {
+          // PUT /api/stocks/:id hanya menerima { quantity } (mass assignment protection)
+          const res = await apiFetch(`/api/stocks/${id}`, {
+            method: 'PUT',
+            body: JSON.stringify({ quantity })
+          });
+          showStatus('ok', `Stok #${res.data.id} berhasil di-set ke ${res.data.quantity}.`);
+        } else {
+          const payload = {
+            warehouse_id: parseInt(document.getElementById('stWarehouse').value, 10),
+            product_id: parseInt(document.getElementById('stProductId').value, 10),
+            quantity
+          };
+          const res = await apiFetch('/api/stocks', {
+            method: 'POST',
+            body: JSON.stringify(payload)
+          });
+          showStatus('ok', `Stok #${res.data.id} (${res.data.product_name}) berhasil ditambahkan.`);
+        }
+        resetStockForm();
+        await loadStocks();
+      } catch (err) {
+        showStatus('err', err.message);
+      }
+    });
+
+    window.editStock = id => {
+      const s = stocksCache.find(item => item.id === id);
+      if (!s) return;
+      document.getElementById('stId').value = s.id;
+      document.getElementById('stWarehouse').value = s.warehouse_id;
+      document.getElementById('stProductId').value = s.product_id;
+      document.getElementById('stQuantity').value = s.quantity;
+      document.getElementById('stWarehouse').disabled = true;
+      document.getElementById('stProductId').disabled = true;
+      document.getElementById('stFormTitle').textContent = `Edit Qty Stok #${s.id}`;
+      document.getElementById('stCancelBtn').classList.remove('hidden');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+
+    window.adjustStock = async id => {
+      const delta = parseInt(document.getElementById(`delta-${id}`).value, 10);
+      if (Number.isNaN(delta)) {
+        showStatus('err', 'Masukkan angka delta yang valid.');
+        return;
+      }
+      try {
+        const res = await apiFetch(`/api/stocks/${id}/adjust`, {
+          method: 'POST',
+          body: JSON.stringify({ delta })
+        });
+        await loadStocks();
+        showStatus('ok', `Stok #${id} disesuaikan (${delta > 0 ? '+' : ''}${delta}) → Qty sekarang: ${res.data.quantity}`);
+      } catch (err) {
+        showStatus('err', err.message);
+      }
+    };
+
+    window.deleteStock = async id => {
+      if (!confirm(`Hapus stok #${id}?`)) return;
+      try {
+        await apiFetch(`/api/stocks/${id}`, { method: 'DELETE' });
+        await loadStocks();
+        showStatus('ok', `Stok #${id} berhasil dihapus.`);
+      } catch (err) {
+        showStatus('err', err.message);
+      }
+    };
+
+    // Muat data awal saat halaman dibuka
+    Promise.all([loadWarehouses(), loadStocks()]).catch(err => showStatus('err', err.message));
+  </script>
+</body>
+</html>
