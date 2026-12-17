@@ -30,28 +30,25 @@ func RequireAuth(secret string) gin.HandlerFunc {
 // RequireRole membatasi endpoint ke role tertentu.
 // Harus dipasang SETELAH RequireAuth.
 func RequireRole(roles ...string) gin.HandlerFunc {
-    allowed := make(map[string]bool, len(roles))
-    for _, r := range roles {
-        allowed[r] = true
-    }
-    return func(c *gin.Context) {
-        // Get + type assertion aman: jangan MustGet, karena klaim role
-        // bisa tidak ada pada token lama dan itu akan panic.
-        raw, exists := c.Get("role")
-        role, ok := raw.(string)
-        if !exists || !ok || role == "" {
-            c.AbortWithStatusJSON(http.StatusUnauthorized,
-                gin.H{"error": "token tidak memuat role"})
-            return
-        }
-        if !allowed[role] {
-            c.AbortWithStatusJSON(http.StatusForbidden,
-                gin.H{"error": "role " + role + " tidak punya akses ke endpoint ini"})
-            return
-        }
-        c.Next()
-    }
-
-
+	allowed := make(map[string]bool, len(roles))
+	for _, r := range roles {
+		allowed[r] = true
+	}
+	return func(c *gin.Context) {
+		// Get + type assertion aman: jangan MustGet, karena klaim role
+		// bisa tidak ada pada token lama dan itu akan panic.
+		raw, exists := c.Get("user_role")
+		role, ok := raw.(string)
+		if !exists || !ok || role == "" {
+			c.AbortWithStatusJSON(http.StatusUnauthorized,
+				gin.H{"error": "token tidak memuat role"})
+			return
+		}
+		if !allowed[role] {
+			c.AbortWithStatusJSON(http.StatusForbidden,
+				gin.H{"error": "role " + role + " tidak punya akses ke endpoint ini"})
+			return
+		}
+		c.Next()
 	}
 }
